@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Postcard</title>
+<style>
+body{background:#f6eedf;color:#242343;font:16px system-ui;margin:0;display:grid;place-items:center;min-height:100svh}
+main{width:min(92vw,480px);padding:24px 0}
+h1{font:bold 44px Georgia;letter-spacing:-2px;margin:0}
+canvas{display:block;width:100%;image-rendering:pixelated;touch-action:none;cursor:crosshair;outline:2px solid;margin:20px 0}
+div{display:flex;gap:8px;justify-content:space-between}
+button{background:#242343;color:white;border:none;border-radius:10px;padding:12px;font:inherit;cursor:pointer}
+#inks button{flex:1;height:38px;border:1px solid #242343}
+[aria-pressed=true]{outline:3px solid #242343;outline-offset:2px}
+button:disabled{opacity:.45}
+</style>
+<main>
+<h1>Pixel Postcard</h1>
+<p>Pick a color and drag to paint. Save a 960 × 640 PNG.</p>
+<div id="inks"></div>
+<canvas width="30" height="20" aria-label="Pixel drawing surface"></canvas>
+<div><button id="undo">Undo</button><button id="clear">Clear</button><button id="save">Save PNG ↓</button></div>
+</main>
+<script>
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const inks = document.querySelector('#inks');
+const undo = document.querySelector('#undo');
+const historyStack = [];
+let ink, last;
+const colors = ['#242343','#6556aa','#e06a86','#ff9960','#ffdc76','#48adac','#bce2de','#fff9e8'];
+function rect(color,x,y,w,h) {
+    ctx.fillStyle = colors[color];
+    ctx.fillRect(x,y,w,h);
+}
+rect(1,0,0,30,20);
+rect(2,0,7,30,6);
+rect(3,0,10,30,3);
+for(let y=0;y<9;y++){
+    const radius = Math.round(Math.sqrt(20-(y-4)**2));
+    rect(4,19-radius,4+y,2*radius+1,1);
+}
+rect(0,0,13,30,7);
+for(let i=0;i<6;i++) rect(0,0,12-i,15-i*2,1);
+for(let i=0;i<4;i++) rect(0,25+i,12-i,5-i,1);
+for(let i=0;i<5;i++) rect(i<2?3:1,16+i,13+i,7-i,1);
+for(const [x,y] of [[3,3],[10,5],[26,2],[14,1]]) rect(7,x,y,1,1);
+colors.forEach((color,i)=>{
+    const button = document.createElement('button');
+    button.style.background = color;
+    button.title = ['Midnight','Violet','Rose','Coral','Sun','Teal','Mist','Cream'][i];
+    button.onclick = ()=>{
+        ink = i;
+        for(const item of inks.children) item.setAttribute('aria-pressed',String(item===button));
+    };
+    inks.append(button);
+});
+inks.children[7].click();
+undo.disabled = true;
+function remember(){
+    if(historyStack.length===80) historyStack.shift();
+    historyStack.push(ctx.getImageData(0,0,30,20));
+    undo.disabled = false;
+}
+function paint(event){
+    const box = canvas.getBoundingClientRect();
+    const x = Math.max(0,Math.min(29,Math.floor((event.clientX-box.left)*30/box.width)));
+    const y = Math.max(0,Math.min(19,Math.floor((event.clientY-box.top)*20/box.height)));
+    const [a,b] = last || [x,y];
+    const steps = Math.max(1,Math.abs(x-a),Math.abs(y-b));
+    for(let i=0;i<=steps;i++){
+        rect(ink,Math.round(a+(x-a)*i/steps),Math.round(b+(y-b)*i/steps),1,1);
+    }
+    last = [x,y];
+}
+canvas.onpointerdown = event=>{
+    if(!event.isPrimary || event.button!==0) return;
+    canvas.setPointerCapture(event.pointerId);
+    remember();
+    last = null;
+    paint(event);
+};
+canvas.onpointermove = event=>{
+    if(canvas.hasPointerCapture(event.pointerId) && event.isPrimary) paint(event);
+};
+undo.onclick = ()=>{
+    ctx.putImageData(historyStack.pop(),0,0);
+    undo.disabled = !historyStack.length;
+};
+document.querySelector('#clear').onclick = ()=>{
+    remember();
+    rect(7,0,0,30,20);
+};
+document.querySelector('#save').onclick = ()=>{
+    const output = document.createElement('canvas');
+    output.width = 960;
+    output.height = 640;
+    const brush = output.getContext('2d');
+    brush.imageSmoothingEnabled = false;
+    brush.drawImage(canvas,0,0,960,640);
+    const link = document.createElement('a');
+    link.download = 'pixel-postcard.png';
+    link.href = output.toDataURL();
+    link.click();
+};
+</script>
+</html>
