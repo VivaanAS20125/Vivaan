@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planet Loom · Pixel wallpaper studio</title>
+<style>
+:root {
+    color-scheme:dark;
+    --gold:#ffcf73;
+    --ink:#f5f4ff;
+    --quiet:#ababc1;
+    --border:#313141;
+    --tint:#c1afff;
+    font:16px "Segoe UI",Arial,sans-serif;
+}
+* { box-sizing:border-box }
+body {
+    margin:0;
+    min-height:100svh;
+    color:var(--ink);
+    background:radial-gradient(ellipse at 16% 12%,#1b1c31 0,transparent 62%),#0f101b;
+}
+main { width:min(91%,1440px); margin:auto; padding:clamp(24px,4.3vh,58px) 0 38px }
+button, input { font:inherit; color:inherit }
+button {
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    background:transparent;
+    border:0;
+    padding:0;
+    gap:10px;
+    font-weight:600;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+}
+button:disabled { opacity:.42; cursor:default }
+button:hover:enabled { filter:brightness(1.14) }
+button:active:enabled { transform:translateY(1px) }
+button:focus-visible, input:focus-visible { outline:3px solid var(--gold); outline-offset:4px }
+svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.85; stroke-linecap:round; stroke-linejoin:round }
+canvas { display:block; image-rendering:pixelated }
+header, .brand, .actions, .line, .caption, .flags, .switch, .identity { display:flex; align-items:center }
+header, .line, .caption, .flags { justify-content:space-between }
+header { padding-bottom:clamp(24px,4.8vh,58px) }
+.brand { gap:13px }
+#logo { width:49px; height:42px }
+h1 { font-size:clamp(24px,2.25vw,35px); line-height:1.1; font-weight:750; letter-spacing:-.065em; margin:0 }
+.actions { gap:27px }
+#undo { font-size:15px; color:#d3d2e2 }
+#save, #shuffle {
+    border-radius:12px;
+    padding:0 21px;
+    height:49px;
+    font-weight:650;
+    letter-spacing:-.02em;
+}
+#save { background:var(--gold); color:#241c15; box-shadow:inset 0 1px #ffebbc }
+#shuffle { background:#252639; border:1px solid #434456 }
+.studio { display:grid; grid-template-columns:minmax(0,1fr) clamp(312px,26vw,374px); gap:clamp(28px,3.3vw,55px); align-items:start }
+#frame {
+    position:relative;
+    display:grid;
+    place-items:center;
+    aspect-ratio:1.6;
+    background:#090a17;
+    isolation:isolate;
+    overflow:hidden;
+    border-radius:21px;
+    box-shadow:0 20px 70px #0304193d;
+}
+#frame::after { position:absolute; inset:0; content:''; border:1px solid #fff2; pointer-events:none; border-radius:inherit }
+#world { position:absolute; width:100%; height:100%; object-fit:contain; touch-action:pan-y; cursor:grab }
+#world.dragging { cursor:grabbing }
+#expand {
+    position:absolute;
+    right:15px; top:15px;
+    height:38px; width:38px;
+    background:#0b0b21a6; border:1px solid #fff3;
+    border-radius:10px; backdrop-filter:blur(6px);
+}
+#frame.expanded { position:fixed; inset:0; width:100%; height:100%; z-index:5; border:0; border-radius:0; background:#06060c }
+#frame.expanded #expand { top:22px; right:22px; background:#222331 }
+.caption { margin-top:23px; gap:14px }
+.identity { align-items:baseline; gap:19px; flex-wrap:wrap }
+#name {
+    font:italic normal clamp(38px,4.2vw,66px)/1.04 Georgia,serif;
+    margin:0; letter-spacing:-.048em; color:#fcf8ed;
+}
+.seed {
+    font:13px/1.4 Consolas,monospace;
+    color:var(--quiet);
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    display:inline-flex; align-items:center; gap:7px;
+}
+.seed input {
+    width:6ch;
+    font:inherit; color:#d4d4e7;
+    letter-spacing:.06em;
+    background:none; text-align:center;
+    border:0; border-bottom:1px dashed #65667b; border-radius:0;
+    padding:2px 0;
+}
+#settings { padding-top:2px }
+.line { gap:10px; font-size:16px; font-weight:600; letter-spacing:-.02em }
+.value { font:15px/1.3 Consolas,monospace; color:var(--tint); letter-spacing:0 }
+#paletteName { font:500 15px "Segoe UI",Arial,sans-serif }
+#palettes { display:flex; gap:8px; margin-top:16px; justify-content:space-between }
+#palettes button {
+    width:16%; aspect-ratio:1;
+    padding:4px; min-width:0; border-radius:50%;
+    background:#202134;
+    border:2px solid transparent;
+}
+#palettes canvas { width:100%; height:100% }
+#palettes button[aria-pressed=true] { border-color:var(--gold); background:#141523 }
+#palettes button:hover { border-color:#ddd5f6 }
+.sliders, .flags, .formats { margin-top:clamp(21px,2.1vw,33px); border-top:1px solid var(--border); padding-top:clamp(20px,2.05vw,31px) }
+.sliders { display:grid; gap:clamp(14px,1.35vw,22px) }
+.slider { display:grid; gap:8px; cursor:pointer }
+input[type=range] {
+    --track:linear-gradient(to right,var(--tint) var(--amount),#39394d var(--amount));
+    cursor:pointer; width:100%; margin:0; background:none;
+    appearance:none; height:22px;
+}
+input[type=range]::-webkit-slider-runnable-track { background:var(--track); height:5px; border-radius:10px }
+input[type=range]::-moz-range-track { background:var(--track); height:5px; border-radius:10px }
+input[type=range]::-webkit-slider-thumb {
+    appearance:none; margin-top:-6.5px; height:18px; width:18px;
+    background:#f3efff; border-radius:100%; box-shadow:0 1px 6px #0f071b88;
+}
+input[type=range]::-moz-range-thumb { background:#f3efff; width:18px; height:18px; border-radius:100%; border:none }
+.switch { font-weight:600; gap:13px }
+.switch i { width:42px; height:24px; border-radius:20px; background:#414255; padding:4px; transition:background .15s }
+.switch i::after { content:''; display:block; width:16px; height:16px; background:#efefff; border-radius:50%; transition:transform .15s }
+.switch[aria-checked=true] i { background:var(--tint) }
+.switch[aria-checked=true] i::after { background:#201c36; transform:translateX(18px) }
+#dimensions { color:var(--quiet); font-size:14px }
+#sizes { display:flex; gap:8px; margin-top:16px }
+#sizes button {
+    flex:1; height:72px; gap:7px; flex-direction:column;
+    background:#1e1f30; border:1px solid #35364a;
+    font-size:13px; font-weight:500; color:#c4c4d3;
+    border-radius:12px;
+}
+#sizes button[aria-pressed=true] { color:#d5caff; border-color:#bbabfc; background:#302b48 }
+#sizes svg { width:24px; height:24px; stroke-width:1.6 }
+#note { margin:15px 0 0; font-size:14px; color:#ddd3ff; text-align:right }
+#note:empty { display:none }
+@media(min-width:1021px) and (min-height:860px) {
+    main { padding-top:6vh }
+    header { padding-bottom:6vh }
+}
+@media(max-width:1100px) {
+    .studio { grid-template-columns:minmax(0,1fr) 288px; gap:28px }
+    .identity { flex-direction:column; gap:5px }
+    #frame { width:100% }
+    .caption { margin-top:18px }
+    .sliders,.flags,.formats { margin-top:18px; padding-top:18px }
+    #palettes,#sizes { margin-top:12px }
+}
+@media(max-width:870px) {
+    main { width:min(92%,680px) }
+    .studio { display:block }
+    #frame { min-height:0; width:100% }
+    .identity { flex-direction:row; gap:14px }
+    #settings { margin-top:30px; display:grid; grid-template-columns:1fr 1fr; gap:25px 35px }
+    .sliders { grid-row:1 / span 2; grid-column:2; border:none; padding:0; margin:0; align-content:space-between }
+    .flags { margin:0; padding-top:20px }
+    .formats { grid-column:1 / -1; margin-top:0 }
+    .actions { gap:20px }
+}
+@media(max-width:620px) {
+    main { width:92%; padding:20px 0 30px }
+    header { padding-bottom:22px }
+    .brand { gap:8px }
+    h1 { font-size:22px }
+    #logo { width:35px; height:30px }
+    #undo span { display:none }
+    #save,#shuffle { height:41px; border-radius:10px; padding:0 13px; font-size:14px; gap:7px }
+    .actions { gap:15px }
+    #expand { top:10px; right:10px; width:33px; height:33px }
+    #frame { border-radius:15px }
+    #frame[data-size=phone]:not(.expanded), #frame[data-size=square]:not(.expanded) { aspect-ratio:1; max-height:64svh }
+    .identity { flex-direction:column; gap:2px }
+    #name { font-size:36px }
+    .seed { font-size:11px }
+    .caption { margin-top:14px }
+    #settings { display:block; margin-top:21px }
+    .sliders,.flags,.formats { margin-top:17px; padding-top:17px }
+    .sliders { gap:10px; border-top:1px solid var(--border) }
+    .slider { gap:3px }
+    .line,.switch { font-size:15px }
+    #palettes button { max-width:54px }
+    .value { font-size:14px }
+    #sizes button { height:62px }
+    #note { text-align:center }
+}
+@media(max-width:365px) {
+    #save { font-size:13px; padding:0 9px }
+    #save svg { width:16px }
+    h1 { font-size:19px }
+    #name { font-size:31px }
+    .actions { gap:10px }
+}
+</style>
+</head>
+<body>
+<main>
+    <header>
+        <div class="brand">
+            <canvas id="logo" width="28" height="24" aria-hidden="true"></canvas>
+            <h1>Planet Loom</h1>
+        </div>
+        <div class="actions">
+            <button id="undo" aria-label="Undo last change" title="Undo last change" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-6 6 6 6M3 11h11c5 0 7 3 7 8"/></svg><span>Undo</span>
+            </button>
+            <button id="save">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save PNG
+            </button>
+        </div>
+    </header>
+    <div class="studio">
+        <section aria-label="Wallpaper preview">
+            <div id="frame">
+                <canvas id="world" width="640" height="400" aria-label="Planet wallpaper. Drag horizontally to rotate."></canvas>
+                <button id="expand" aria-label="Expand preview" aria-pressed="false" title="Expand preview">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+                </button>
+            </div>
+            <div class="caption">
+                <div class="identity">
+                    <h2 id="name"></h2>
+                    <label class="seed">Seed <input id="seed" aria-label="Terrain seed" inputmode="numeric" maxlength="5" spellcheck="false" title="Type a number from 0 to 99999"></label>
+                </div>
+                <button id="shuffle">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 3-1 4-3m5-6c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg>Shuffle
+                </button>
+            </div>
+        </section>
+        <section id="settings" aria-label="Customize your planet">
+            <div>
+                <div class="line">Palette<span id="paletteName" class="value"></span></div>
+                <div id="palettes" role="group" aria-label="Planet palette"></div>
+            </div>
+            <div class="sliders">
+                <label class="slider">
+                    <span class="line">Sea level<output class="value" for="water"></output></span>
+                    <input id="water" type="range" min="0" max="100" aria-label="Sea level">
+                </label>
+                <label class="slider">
+                    <span class="line">Clouds<output class="value" for="clouds"></output></span>
+                    <input id="clouds" type="range" min="0" max="100" aria-label="Clouds">
+                </label>
+                <label class="slider">
+                    <span class="line">Rotation<output class="value" for="rotation"></output></span>
+                    <input id="rotation" type="range" min="0" max="360" aria-label="Rotation">
+                </label>
+            </div>
+            <div class="flags">
+                <button id="rings" class="switch" role="switch" aria-checked="true">Rings<i></i></button>
+                <button id="moon" class="switch" role="switch" aria-checked="true">Moon<i></i></button>
+            </div>
+            <div class="formats">
+                <div class="line">Wallpaper size<span class="value" id="dimensions"></span></div>
+                <div id="sizes" role="group" aria-label="Wallpaper size">
+                    <button data-size="desktop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>Desktop</button>
+                    <button data-size="phone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 19h2"/></svg>Phone</button>
+                    <button data-size="square"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>Square</button>
+                </div>
+            </div>
+        </section>
+    </div>
+    <p id="note" role="status"></p>
+</main>
+<script>
+// Sample a seeded 3D field on a sphere so rotating the map never exposes a seam.
+function renderPlanet(canvas, { seed, palette, clouds, water, phase }) {
+    const context = canvas.getContext('2d');
+    const size = canvas.width;
+    const image = context.createImageData(size, size);
+    const pixels = image.data;
+    const angle = (phase % 1) * Math.PI * 2;
+    const sin = Math.sin(angle);
+    const cos = Math.cos(angle);
+
+    const field = new Float32Array(16384);
+    let random = Math.imul(seed ^ 0x7654321, 0x9e3779b1) || 1;
+    for (let i = 0; i < field.length; i++) {
+        random ^= random << 13;
+        random ^= random >>> 17;
+        random ^= random << 5;
+        field[i] = random / 2147483648;
+    }
+
+    function noise(x, y, z) {
+        const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+        const n = ix + iy * 53 + iz * 541;
+        x -= ix;
+        y -= iy;
+        z -= iz;
+        x *= x * (3 - 2 * x);
+        y *= y * (3 - 2 * y);
+        z *= z * (3 - 2 * z);
+        const left = (1 - x) * (1 - y), right = x * (1 - y);
+        const bottomLeft = (1 - x) * y, bottomRight = x * y;
+        const front = field[n & 16383] * left + field[(n + 1) & 16383] * right
+            + field[(n + 53) & 16383] * bottomLeft + field[(n + 54) & 16383] * bottomRight;
+        const back = field[(n + 541) & 16383] * left + field[(n + 542) & 16383] * right
+            + field[(n + 594) & 16383] * bottomLeft + field[(n + 595) & 16383] * bottomRight;
+        return front + (back - front) * z;
+    }
+
+    function terrain(x, y, z) {
+        return 0.47 * noise(x, y, z)
+            + 0.25 * noise(x * 2.1 + 9, y * 2.1, z * 2.1)
+            + 0.15 * noise(x * 4.4, y * 4.4, z * 4.4 + 5)
+            + 0.085 * noise(x * 9, y * 9 + 20, z * 9)
+            + 0.045 * noise(x * 19, y * 19, z * 19);
+    }
+
+    // Precompute the swatches for stepped lighting and cool shadows.
+    const [deep, shoal, grass, hills, rock, snow] = palette.map(hex =>
+        hex.slice(1).match(/../g).map(byte => parseInt(byte, 16))
+    );
+    const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
+    const night = [18, 14, 49];
+    const shades = [
+        mix(deep, night, 0.23), deep, mix(deep, shoal, 0.42), shoal,
+        mix(shoal, snow, 0.36), mix(rock, snow, 0.3),
+        mix(grass, deep, 0.23), grass, mix(grass, hills, 0.44), hills,
+        mix(hills, rock, 0.5), rock, mix(rock, snow, 0.66),
+        mix(shoal, snow, 0.68), mix(shoal, snow, 0.86), snow
+    ].map(color => [0.74, 0.59, 0.43, 0.29, 0.15, 0.03, -0.06, -0.17].map(t =>
+        t > 0 ? mix(color, night, t) : mix(color, snow, -t)
+    ));
+    const coast = (water - 50) / 50;
+    const seaLevel = coast * 0.31 + coast ** 7 * 0.7;
+    const cloudLevel = (100 - clouds) * 0.0065 - 0.18;
+    const cloudOffset = Math.max(1, Math.round(size / 110));
+    const cloudMap = new Uint8Array(size * size);
+    const lastRow = new Float32Array(size);
+    for (let row = 0; row < size; row++) {
+        const y = (row + 0.5) * 2 / size - 1;
+        let previousHeight = 0;
+        for (let column = 0; column < size; column++) {
+            const x = (column + 0.5) * 2 / size - 1;
+            const depth = 1 - x * x - y * y;
+            if (depth <= 0) continue;
+            const z = Math.sqrt(depth);
+            const u = x * cos + z * sin;
+            const v = z * cos - x * sin;
+            const warp = noise(3 * u + 7, 3 * y, 3 * v);
+            const height = terrain(2.1 * u + 0.64 * warp, 2.3 * y + 0.32 * warp, 2.1 * v + 0.44 * warp);
+            const slope = height - (lastRow[column] + previousHeight) * 0.5;
+            previousHeight = lastRow[column] = height;
+            const elevation = height - seaLevel;
+            const glint = (x + 0.36) ** 2 + (y + 0.26) ** 2;
+            let surface;
+            if (Math.abs(y) + height * 0.13 + warp * 0.06 > 0.922 && water > 0) {
+                surface = Math.abs(y) + height * 0.14 > 0.94 ? 14 : 13;
+            } else if (elevation < 0) {
+                surface = elevation < -0.38 ? 0 : elevation < -0.19 ? 1 :
+                    elevation < -0.085 ? 2 : elevation < -0.032 ? 3 : 4;
+                if (glint < 0.08 && noise(u * 13, y * 95, v * 12) > glint * 8) {
+                    surface = glint < 0.014 ? 14 : 4;
+                }
+            } else if (elevation < 0.017) {
+                surface = 5;
+            } else {
+                const ridge = height - Math.max(-0.1, seaLevel) + warp * 0.08;
+                surface = ridge < 0.08 ? 7 : ridge < 0.17 ? 8 :
+                    ridge < 0.245 ? 9 : ridge < 0.32 ? 10 : ridge < 0.39 ? 11 : 12;
+                if (slope > 0.02 && surface < 12) surface++;
+                if (slope < -0.015 && surface > 6) surface--;
+            }
+
+            const pixel = row * size + column;
+            const light = z * 0.63 - x * 0.62 - y * 0.47 + ((row + column) % 2 - 0.5) * 0.04;
+            let tone = light < -0.24 ? 0 : light < -0.08 ? 1 : light < 0.065 ? 2 :
+                light < 0.23 ? 3 : light < 0.43 ? 4 : light < 0.76 ? 5 : 6;
+            if (clouds > 0) {
+                const cloud = terrain(u * 3 + 17, y * 8 + warp * 1.42, v * 3 + 5);
+                if (cloud > cloudLevel) {
+                    cloudMap[pixel] = 1;
+                    surface = cloud > cloudLevel + 0.077 ? 15 : 14;
+                } else if (cloudMap[pixel - cloudOffset * (size + 1)]) {
+                    tone = Math.max(0, tone - 2);
+                }
+            }
+            if (z < 0.14) {
+                surface = light > 0.02 ? 14 : 3;
+                tone = light > 0.02 ? 7 : 2;
+            } else if (z < 0.27) {
+                tone = Math.min(7, tone + 1);
+            }
+            const rgb = shades[surface][tone];
+            const pos = pixel * 4;
+            pixels[pos] = rgb[0];
+            pixels[pos + 1] = rgb[1];
+            pixels[pos + 2] = rgb[2];
+            pixels[pos + 3] = 255;
+        }
+    }
+    context.putImageData(image, 0, 0);
+}
+</script>
+<script>
+// Every layer uses the same pixel grid. Only the sphere changes during rotation.
+function layer(width, height = width) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+}
+
+function generator(seed) {
+    let value = seed >>> 0;
+    return () => {
+        value = (Math.imul(1664525, value) + 1013904223) >>> 0;
+        return value / 4294967296;
+    };
+}
+
+function starfield(width, height, seed) {
+    const canvas = layer(width, height);
+    const ctx = canvas.getContext('2d');
+    const sky = ctx.createImageData(width, height);
+    const random = generator(seed + 1673);
+    const noise = Float32Array.from({length: 65536}, random);
+    function sample(x, y) {
+        const ix = Math.floor(x);
+        const iy = Math.floor(y);
+        const index = ix + 257 * iy;
+        const a = x - ix, b = y - iy;
+        return (1 - b) * (noise[index & 65535] * (1 - a) + noise[(index + 1) & 65535] * a)
+            + b * (noise[(index + 257) & 65535] * (1 - a) + noise[(index + 258) & 65535] * a);
+    }
+    const scale = Math.min(width, height);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const u = (x - width * 0.5) / scale;
+            const v = (y - height * 0.5) / scale;
+            const warp = sample(4 * u, 4 * v);
+            const px = u * 6 + warp, py = v * 6 + warp;
+            let fog = 0;
+            for (let scale = 1; scale <= 32; scale *= 2) {
+                fog += (sample(px * scale, py * scale) - 0.5) / Math.sqrt(scale);
+            }
+            const grain = (random() - 0.5) * 0.09;
+            const distance = v + u * 0.54 + 0.2 * (warp - 0.5) + 0.07 * fog;
+            const band = Math.exp(-distance * distance * 13);
+            const haze = Math.max(0, Math.round((0.56 + fog * 0.62 + grain) * band * 14) / 14);
+            const hot = Math.max(0, haze - 0.61);
+            const glow = Math.max(0, 1 - (u * u + v * v) * 3.3);
+            const dusk = Math.max(0, 0.42 + 0.58 * Math.sin(u * 7 - 0.6 + warp));
+            const i = (y * width + x) * 4;
+            sky.data[i] = 10 + haze * (28 + 50 * dusk) + hot * 79 + glow * 21;
+            sky.data[i + 1] = 12 + haze * (27 - 12 * dusk) + hot * 46 + glow * 36;
+            sky.data[i + 2] = 35 + haze * (94 + 4 * dusk) + hot * 68 + glow * 51;
+            sky.data[i + 3] = 255;
+        }
+    }
+    ctx.putImageData(sky, 0, 0);
+
+    const colors = ['#ffe7c0','#e7e6ff','#ffe4f6','#8bcfff','#b6adfc'];
+    function sparkle(x, y, radius, color) {
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.25;
+        ctx.fillRect(x - 1, y - 1, 3, 3);
+        ctx.globalAlpha = 0.79;
+        ctx.fillRect(x - radius, y, radius * 2 + 1, 1);
+        ctx.fillRect(x, y - radius - 1, 1, radius * 2 + 3);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fffbdb';
+        ctx.fillRect(x - 1, y, 3, 1);
+        ctx.fillRect(x, y - 1, 1, 3);
+    }
+    for (let n = 0; n < width * height / 151; n++) {
+        const x = Math.floor(random() * width);
+        const y = Math.floor(random() * height);
+        const color = colors[Math.floor(random() * colors.length)];
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.14 + random() ** 2 * 0.83;
+        const size = random() > 0.963 ? 2 : 1;
+        ctx.fillRect(x, y, size, size);
+        if (n % 117 === 0) sparkle(x, y, 2, color);
+    }
+    for (const [x, y] of [[0.08,0.48],[0.82,0.79],[0.63,0.1],[0.29,0.86]]) {
+        sparkle(Math.round(width * x), Math.round(height * y), 3, '#ffcb8c');
+    }
+    // Scattered short meteor trails.
+    for (const [x, y, length] of [[0.77,0.215,0.145],[0.13,0.83,0.096],[0.84,0.71,0.061]]) {
+        for (let i = 0; i < scale * length; i++) {
+            ctx.fillStyle = i < 4 ? '#fff9dd' : '#e9c3ff';
+            ctx.globalAlpha = (1 - i / (scale * length)) ** 1.5;
+            ctx.fillRect(Math.floor(width * x + i), Math.floor(height * y - i * 0.56), 2, 1);
+        }
+    }
+    ctx.globalAlpha = 1;
+    return canvas;
+}
+
+function makeMoon(size, seed) {
+    const canvas = layer(size);
+    const ctx = canvas.getContext('2d');
+    const random = generator(seed * 33);
+    const colors = ['#33315c','#524474','#806395','#b687a3','#d6a4aa','#ffcfb3','#ffe6c7'];
+    const craters = Array.from({length:18}, () => [random() * 2 - 1, random() * 2 - 1, 0.07 + random() * 0.14]);
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const u = (x + 0.5) * 2 / size - 1, v = (y + 0.5) * 2 / size - 1;
+            const z = Math.sqrt(1 - u*u - v*v);
+            if (!(z >= 0)) continue;
+            let tone = 2.3 + 3.8 * (z * 0.31 - u * 0.67 - v * 0.62) + random() * 0.6;
+            for (const [cx, cy, r] of craters) {
+                const d = (cx - u) ** 2 + (cy - v) ** 2;
+                if (d < r*r) tone += d < r*r * 0.62 ? -1.1 : 0.6;
+            }
+            ctx.fillStyle = colors[Math.max(0, Math.min(6, Math.floor(tone)))];
+            ctx.fillRect(x, y, 1, 1);
+        }
+    }
+    return canvas;
+}
+
+// Split the ring plane in two to keep the far side behind the globe.
+function makeRings(width, height, radius, seed) {
+    const back = layer(width, height), front = layer(width, height);
+    const near = front.getContext('2d'), far = back.getContext('2d');
+    const random = generator(seed);
+    const swatches = ['#9b6d9d','#ed9a95','#f8b381','#ffeeb5','#fff3d4','#eb9983','#935e91'];
+    const tilt = -0.305;
+    const cos = Math.cos(tilt), sin = Math.sin(tilt);
+    for (let y = 0; y < height; y++) {
+        const v = (y + 0.5 - height / 2) / radius;
+        if (Math.abs(v) > 1) continue;
+        for (let x = 0; x < width; x++) {
+            const u = (x + 0.5 - width / 2) / radius;
+            const cross = u * cos + v * sin;
+            const depth = (v * cos - u * sin) / 0.245;
+            const d = Math.sqrt(cross * cross + depth * depth);
+            if (d < 1.17 || d > 1.83) continue;
+            const ctx = depth > 0 ? near : far;
+            const gap = d < 1.21 || (d > 1.31 && d < 1.37) || (d > 1.62 && d < 1.68)
+                || (d > 1.75 && d < 1.80);
+            if (gap && random() > 0.085) continue;
+            const bands = (d > 1.43 && d < 1.54) || (d > 1.69 && d < 1.72);
+            const line = Math.sin(d * 331) + Math.sin(d * 162);
+            let tone = (bands ? 3.4 : 1.65) + 0.65 * line + random() * 1.5;
+            if (d < 1.29) tone -= 1.3;
+            if (depth < 0 && cross > 0.65) tone -= 1.6;
+            ctx.fillStyle = swatches[Math.max(0, Math.min(6, Math.floor(tone)))];
+            ctx.globalAlpha = gap ? 0.58 : Math.min(1, 0.74 + 0.09 * tone);
+            ctx.fillRect(x, y, 1, 1);
+        }
+    }
+    return {back, front};
+}
+
+const sceneCanvas = document.querySelector('#world');
+const sphere = layer(1);
+let cacheKey = '';
+let scenery;
+
+function paintScene(state, palette, size) {
+    const [w, h] = size;
+    const diameter = Math.floor(Math.min(w * 0.50, h * 0.665) / 2) * 2;
+    const key = [w, h, state.seed, diameter].join('/');
+    if (cacheKey !== key) {
+        sceneCanvas.width = w;
+        sceneCanvas.height = h;
+        sphere.width = sphere.height = diameter;
+        scenery = {
+            sky: starfield(w, h, state.seed),
+            moon: makeMoon(Math.round(diameter * 0.205), state.seed),
+            rings: makeRings(w, h, diameter / 2, state.seed)
+        };
+        cacheKey = key;
+    }
+    const ctx = sceneCanvas.getContext('2d');
+    ctx.drawImage(scenery.sky, 0, 0);
+    if (state.moon) {
+        const moon = scenery.moon;
+        const x = Math.round(w * 0.19 - moon.width / 2);
+        const y = Math.round(h * 0.20 - moon.height / 2);
+        ctx.drawImage(moon, x, y);
+    }
+    if (state.rings) ctx.drawImage(scenery.rings.back, 0, 0);
+    renderPlanet(sphere, {...state, palette, phase:state.rotation / 360});
+    ctx.drawImage(sphere, (w - diameter) / 2, (h - diameter) / 2);
+    if (state.rings) ctx.drawImage(scenery.rings.front, 0, 0);
+}
+
+function drawLogo() {
+    const ctx = document.querySelector('#logo').getContext('2d');
+    for (let y = 0; y < 24; y++) {
+        for (let x = 0; x < 28; x++) {
+            const u = x - 13.5, v = y - 11.5;
+            const d = Math.hypot(u, v);
+            const depth = v + u * 0.42;
+            const band = Math.hypot(u - v * 0.42, depth * 3.6);
+            if (d < 9) {
+                ctx.fillStyle = depth < 2 ? '#ffdc8c' : '#e2935b';
+                ctx.fillRect(x, y, 1, 1);
+                if (depth > 0 && band > 8 && band <= 12) ctx.clearRect(x, y, 1, 1);
+            }
+            if ((depth > 0 || d >= 9) && band > 12 && band < 15.8) {
+                ctx.fillStyle = '#ffd37a';
+                ctx.fillRect(x, y, 1, 1);
+            }
+        }
+    }
+}
+
+const palettes = [
+    ['Lagoon', ['#123c68','#238da3','#6bbc80','#ccce81','#f8d49a','#fffae3']],
+    ['Ember',  ['#632249','#ba4641','#ea7540','#e8a352','#ffe5a4','#ffedce']],
+    ['Orchid', ['#322e82','#7656c0','#b07bdf','#e592d2','#ffbdc2','#ffeedb']],
+    ['Glacier',['#113c7b','#337cca','#5dc1db','#90dfed','#b2edfa','#fafcfe']],
+    ['Dune',   ['#754024','#bf8153','#dfa350','#fdd483','#ffe7a2','#fff4e2']],
+    ['Jade',   ['#113442','#186559','#329568','#73c78b','#cfe69e','#e5ffdc']]
+];
+const formats = {desktop:[640,400], phone:[270,480], square:[480,480]};
+const settingsKey = 'planet-loom-v1';
+const initial = { seed:734, palette:0, water:57, clouds:43, rotation:58, rings:true, moon:true, size:'desktop' };
+const byId = id => document.getElementById(id);
+const historyStack = [];
+
+function loadState() {
+    try {
+        const data = JSON.parse(localStorage.getItem(settingsKey));
+        const within = (name, max) => Number.isInteger(data[name]) && data[name] >= 0 && data[name] <= max;
+        if (data && within('seed', 99999) && within('palette', palettes.length - 1)
+            && within('water', 100) && within('clouds', 100) && within('rotation', 360)
+            && typeof data.rings === 'boolean' && typeof data.moon === 'boolean'
+            && Object.hasOwn(formats, data.size)) return data;
+    } catch {
+        // File URLs can have storage disabled. Creation and PNG export still work.
+    }
+    return {...initial};
+}
+let state = loadState();
+
+function planetName(seed) {
+    if (seed === 734) return 'Aurelia';
+    const starts = ['Iri','Cor','Lun','Cyr','Sol','Aur','Vel','Myr','Astra','Cal','Ver','Oph','Zel','Per','Tal','Thal','Lyr','Mir','Niv','El'];
+    const ends = ['essa','ia','os','ora','ena','is','oth','una','ea','ion','us','aya','alis','ean','ida','elle','on','ine','ara','yn'];
+    return starts[seed % starts.length] + ends[Math.floor(seed / starts.length) % ends.length];
+}
+
+function remember() {
+    historyStack.push({...state});
+    if (historyStack.length > 60) historyStack.shift();
+}
+
+function paint() {
+    paintScene(state, palettes[state.palette][1], formats[state.size]);
+}
+let pendingFrame = 0;
+function update(duringGesture = false) {
+    byId('name').textContent = planetName(state.seed);
+    byId('seed').value = String(state.seed).padStart(5,'0');
+    byId('paletteName').textContent = palettes[state.palette][0];
+    Array.from(byId('palettes').children).forEach((button, i) => {
+        button.setAttribute('aria-pressed', state.palette === i);
+    });
+    for (const id of ['clouds','water','rotation']) {
+        const control = byId(id);
+        const text = state[id] + (id === 'rotation' ? '°' : '%');
+        control.value = state[id];
+        control.style.setProperty('--amount', state[id] * 100 / control.max + '%');
+        control.setAttribute('aria-valuetext', text);
+        document.querySelector('output[for=' + id + ']').textContent = text;
+    }
+    for (const id of ['rings','moon']) byId(id).setAttribute('aria-checked', state[id]);
+    byId('frame').dataset.size = state.size;
+    for (const button of byId('sizes').children) {
+        button.setAttribute('aria-pressed', state.size === button.dataset.size);
+    }
+    byId('dimensions').textContent = formats[state.size].map(n => n * 4).join(' × ');
+    byId('undo').disabled = historyStack.length === 0;
+    cancelAnimationFrame(pendingFrame);
+    pendingFrame = requestAnimationFrame(paint);
+    if (!duringGesture) {
+        try { localStorage.setItem(settingsKey, JSON.stringify(state)); } catch {}
+    }
+}
+
+function apply(changes) {
+    if (Object.keys(changes).every(key => state[key] === changes[key])) return;
+    remember();
+    Object.assign(state, changes);
+    update();
+}
+
+palettes.forEach(([name, palette], index) => {
+    const button = document.createElement('button');
+    button.setAttribute('aria-label', name);
+    button.title = name;
+    const preview = layer(44);
+    renderPlanet(preview, {seed:734, water:49, clouds:16, phase:0.16, palette});
+    button.append(preview);
+    button.onclick = () => apply({palette:index});
+    byId('palettes').append(button);
+});
+
+for (const id of ['water','clouds','rotation']) {
+    const slider = byId(id);
+    let changing = false;
+    slider.oninput = () => {
+        if (!changing) remember();
+        changing = true;
+        state[id] = slider.valueAsNumber;
+        update(true);
+    };
+    slider.onchange = () => {
+        changing = false;
+        update();
+    };
+}
+
+for (const id of ['rings','moon']) {
+    byId(id).onclick = () => apply({[id]:!state[id]});
+}
+for (const button of byId('sizes').children) {
+    button.onclick = () => apply({size:button.dataset.size});
+}
+
+const seedField = byId('seed');
+seedField.onfocus = () => seedField.select();
+seedField.onchange = () => {
+    if (/^[0-9]{1,5}$/.test(seedField.value)) apply({seed:Number(seedField.value)});
+    seedField.value = String(state.seed).padStart(5,'0');
+};
+seedField.onkeydown = event => {
+    if (event.key === 'Enter') seedField.blur();
+    if (event.key === 'Escape') {
+        seedField.value = String(state.seed).padStart(5,'0');
+        seedField.blur();
+    }
+};
+
+byId('undo').onclick = () => {
+    if (!historyStack.length) return;
+    state = historyStack.pop();
+    update();
+};
+byId('shuffle').onclick = () => {
+    const roll = limit => Math.floor(Math.random() * limit);
+    apply({
+        seed:(state.seed + 1 + roll(99999)) % 100000,
+        palette:(state.palette + 1 + roll(palettes.length - 1)) % palettes.length,
+        water:21 + roll(57), clouds:9 + roll(54), rotation:roll(360),
+        rings:Math.random() < 0.65, moon:Math.random() < 0.7
+    });
+};
+
+let drag;
+sceneCanvas.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    sceneCanvas.setPointerCapture(event.pointerId);
+    const bounds = sceneCanvas.getBoundingClientRect();
+    const ratio = sceneCanvas.width / sceneCanvas.height;
+    const width = Math.min(bounds.width, bounds.height * ratio);
+    const height = width / ratio;
+    drag = {
+        id:event.pointerId, x:event.clientX, start:state.rotation,
+        diameter:Math.min(width * 0.5, height * 0.665), moved:false
+    };
+    sceneCanvas.classList.add('dragging');
+};
+sceneCanvas.onpointermove = event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    if (!drag.moved) {
+        if (Math.abs(dx) < 3) return;
+        remember();
+        drag.moved = true;
+    }
+    const degrees = drag.start - Math.round(150 * dx / drag.diameter);
+    state.rotation = (degrees % 360 + 360) % 360;
+    update(true);
+};
+sceneCanvas.onlostpointercapture = event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    sceneCanvas.classList.remove('dragging');
+    if (drag.moved) update();
+    drag = null;
+};
+
+const frame = byId('frame');
+const expand = byId('expand');
+expand.onclick = () => {
+    const enlarged = frame.classList.toggle('expanded');
+    expand.setAttribute('aria-pressed', enlarged);
+    expand.title = enlarged ? 'Close preview' : 'Expand preview';
+    expand.setAttribute('aria-label', expand.title);
+    expand.querySelector('path').setAttribute('d', enlarged ?
+        'M6 6l12 12M18 6 6 18' : 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6');
+    for (const el of document.querySelectorAll('header, .caption, #settings')) el.inert = enlarged;
+    document.body.style.overflow = enlarged ? 'hidden' : '';
+};
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && frame.classList.contains('expanded')) expand.click();
+    if (event.target !== seedField && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        byId('undo').click();
+    }
+});
+
+byId('save').onclick = () => {
+    cancelAnimationFrame(pendingFrame);
+    paint();
+    const output = layer(sceneCanvas.width * 4, sceneCanvas.height * 4);
+    const ctx = output.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sceneCanvas, 0, 0, output.width, output.height);
+    const filename = [planetName(state.seed), state.seed, state.size].join('-') + '.png';
+    byId('note').textContent = '';
+    output.toBlob(blob => {
+        if (!blob) {
+            byId('note').textContent = 'Could not create PNG. Try another size.';
+            return;
+        }
+        const download = document.createElement('a');
+        download.href = URL.createObjectURL(blob);
+        download.download = filename;
+        document.body.append(download);
+        download.click();
+        download.remove();
+        setTimeout(() => URL.revokeObjectURL(download.href), 30000);
+    }, 'image/png');
+};
+
+drawLogo();
+update();
+</script>
+</body>
+</html>
