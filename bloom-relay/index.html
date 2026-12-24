@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloom Relay</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101e21;color:#fff2d6;font:16px system-ui;display:grid;place-items:center;min-height:100svh}
+main{width:min(92vw,490px);padding:24px 0}
+header,footer{display:flex;align-items:center;justify-content:space-between}
+h1{font:italic clamp(38px,10vw,62px) Georgia;margin:0;letter-spacing:-2px}
+p{line-height:1.5;color:#bfd2c8}
+#board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:22px 0}
+button{background:#21373a;color:inherit;border:0;border-radius:14px;cursor:pointer;font:inherit;padding:10px 15px}
+#board button{aspect-ratio:1;padding:0;display:grid;place-items:center}
+#board button:hover,button:focus-visible{outline:2px solid #ffbd85}
+i{display:block;width:12%;aspect-ratio:1;background:#698683;border-radius:50%;transition:transform .18s}
+.open{background:#34493d!important}
+.open i{width:22%;background:#ffbe68;box-shadow:0 -0.79em #ff927e,0 .79em #ff927e,.79em 0 #ff927e,-.79em 0 #ff927e;transform:rotate(45deg);font-size:min(4vw,21px)}
+#next{background:#c9ef93;color:#162623;font-weight:bold}
+small{color:#c9ef93;letter-spacing:2px}
+</style>
+<main>
+<header><h1>Bloom Relay</h1><small id="level"></small></header>
+<p>Make every flower bloom. Tap a square to flip it and its neighbors above, below, left and right.</p>
+<div id="board"></div>
+<footer><button id="reset">Reset</button><span id="score" role="status"></span><button id="next">New garden</button></footer>
+</main>
+<script>
+const board = document.querySelector('#board');
+const score = document.querySelector('#score');
+const next = document.querySelector('#next');
+let garden = 1;
+let moves = 0;
+let cells, initial;
+
+function flip(index) {
+    const row = Math.floor(index / 5);
+    const col = index % 5;
+    cells.forEach((value, i) => {
+        const distance = Math.abs(Math.floor(i / 5) - row) + Math.abs(i % 5 - col);
+        if (distance <= 1) cells[i] = !value;
+    });
+}
+
+function render() {
+    cells.forEach((bloom, i) => {
+        const tile = board.children[i];
+        tile.classList.toggle('open', bloom);
+        tile.setAttribute('aria-label', 'Row ' + (1 + Math.floor(i / 5)) +
+            ', column ' + (1 + i % 5) + (bloom ? ', flower' : ', bud'));
+    });
+    const won = cells.every(Boolean);
+    score.textContent = (won ? 'Solved in ' : '') + moves + (moves === 1 ? ' move' : ' moves');
+    next.textContent = won ? 'Next garden' : 'New garden';
+    document.querySelector('#level').textContent = 'GARDEN ' + garden;
+}
+
+function start() {
+    cells = Array(25).fill(true);
+    const available = cells.map((_, i) => i);
+    const count = Math.min(garden + 1, 12);
+    for (let i = 0; i < count; i++) {
+        const pick = Math.floor(Math.random() * available.length);
+        flip(available.splice(pick, 1)[0]);
+    }
+    if (cells.every(Boolean)) flip(12);
+    initial = cells.slice();
+    moves = 0;
+    render();
+}
+
+for (let i = 0; i < 25; i++) {
+    const tile = document.createElement('button');
+    tile.append(document.createElement('i'));
+    tile.onclick = () => {
+        if (cells.every(Boolean)) return;
+        flip(i);
+        moves++;
+        render();
+    };
+    board.append(tile);
+}
+document.querySelector('#reset').onclick = () => {
+    cells = initial.slice();
+    moves = 0;
+    render();
+};
+next.onclick = () => {
+    garden++;
+    start();
+};
+start();
+</script>
+</html>
