@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit Claim</title>
+<style>
+body{margin:0;background:#131128;color:#f6f1ff;display:grid;place-items:center;min-height:100svh;font:16px system-ui}
+main{width:min(92vw,470px);padding:20px 0}
+h1{font:bold 48px Georgia;margin:0;letter-spacing:-2px}
+p{line-height:1.55;color:#d1cce6}
+header,footer{display:flex;justify-content:space-between;align-items:center}
+section{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:24px 0}
+button{font:inherit;color:inherit;border:none;background:#302c50;border-radius:12px;padding:12px;cursor:pointer}
+section button{aspect-ratio:1;padding:0;font-size:clamp(20px,6vw,32px)}
+button:enabled:hover,button:focus-visible{outline:2px solid white}
+button:disabled{cursor:default}
+.sun,#sun{color:#ffbb74}
+.moon,#moon{color:#8de7ff}
+.sun{background:#513344}
+.moon{background:#203f5a}
+b{font-size:19px}
+</style>
+<main>
+<h1>Orbit Claim</h1>
+<p>Two players take turns claiming a star. Trap a straight line of rival stars between yours to flip them, even diagonally. Most stars wins.</p>
+<header><b id="sun"></b><b id="moon"></b></header>
+<section aria-label="Star field"></section>
+<footer><strong role="status"></strong><button id="reset">Play again</button></footer>
+</main>
+<script>
+const field = document.querySelector('section');
+const names = ['Free','Sun','Moon'];
+let stars, turn;
+
+function claim(index) {
+    if (stars[index]) return;
+    stars[index] = turn;
+    const row = Math.floor(index / 6);
+    const col = index % 6;
+    for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const rivals = [];
+            let y = row + dy;
+            let x = col + dx;
+            while (x >= 0 && x < 6 && y >= 0 && y < 6) {
+                const position = y * 6 + x;
+                if (!stars[position]) break;
+                if (stars[position] === turn) {
+                    for (const rival of rivals) stars[rival] = turn;
+                    break;
+                }
+                rivals.push(position);
+                y += dy;
+                x += dx;
+            }
+        }
+    }
+    turn = 3 - turn;
+    render();
+}
+
+function render() {
+    stars.forEach((owner, i) => {
+        const tile = field.children[i];
+        tile.disabled = owner !== 0;
+        tile.className = names[owner].toLowerCase();
+        tile.textContent = ['·','☀','☾'][owner];
+        tile.setAttribute('aria-label', names[owner] + ' row ' +
+            (Math.floor(i / 6) + 1) + ' column ' + (i % 6 + 1));
+    });
+    const sun = stars.filter(value => value === 1).length;
+    const moon = stars.filter(value => value === 2).length;
+    document.querySelector('#sun').textContent = '☀ Sun  ' + sun;
+    document.querySelector('#moon').textContent = '☾ Moon  ' + moon;
+    let message = names[turn] + ' to play';
+    if (sun + moon === 36) {
+        message = sun === moon ? 'Draw' : (sun > moon ? 'Sun' : 'Moon') + ' wins!';
+    }
+    document.querySelector('strong').textContent = message;
+}
+
+function reset() {
+    stars = Array(36).fill(0);
+    turn = 1;
+    render();
+}
+
+for (let i = 0; i < 36; i++) {
+    const tile = document.createElement('button');
+    tile.onclick = () => claim(i);
+    field.append(tile);
+}
+document.querySelector('#reset').onclick = reset;
+reset();
+</script>
+</html>
