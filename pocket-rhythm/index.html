@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Rhythm · Drum Machine</title>
+<style>
+* { box-sizing: border-box }
+:root {
+    --case: #ece8dc;
+    --ink: #282926;
+    --orange: #ff602f;
+    --display: #ffb55b;
+    --mono: 'Cascadia Mono', Consolas, monospace;
+    --steps: 16;
+    --label: 132px;
+    --gap: clamp(4px, .57vw, 8px);
+}
+body {
+    margin: 0;
+    background: radial-gradient(ellipse at 40% 0, #464747, #292a2b 58%, #1c1d1e);
+    color: var(--ink);
+    font: 16px Arial, sans-serif;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 40px 22px;
+}
+button, select, input { color: inherit; font: inherit }
+button, select { cursor: pointer; touch-action: manipulation }
+button {
+    border: 0;
+    background: none;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-weight: 700;
+    -webkit-tap-highlight-color: transparent;
+}
+button:disabled { opacity: .47; cursor: default }
+button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid #4986e2;
+    outline-offset: 3px;
+}
+svg {
+    width: 19px; height: 19px;
+    fill: none; stroke: currentColor; stroke-linecap: round;
+    stroke-linejoin: round; stroke-width: 1.9;
+}
+[hidden] { display: none !important }
+main {
+    position: relative;
+    width: min(1120px, 100%);
+    padding: clamp(21px,3.3vw,43px);
+    border-radius: 26px;
+    background: linear-gradient(135deg,#f6f3e9, var(--case) 52%,#dedbcf);
+    box-shadow: inset 0 2px 2px #fff, inset 0 -3px 4px #0002,
+                0 3px #bab6aa, 0 9px #959184, 0 15px #1a1919, 0 26px 54px #0009;
+}
+header, .controls, .lcd, .tempo, footer, .actions, .edit, .channel, .brand {
+    display: flex;
+    align-items: center;
+}
+header, footer, .channel { justify-content: space-between }
+.brand { gap: 12px }
+h1 {
+    margin: 0;
+    font: italic 1000 clamp(29px,3.3vw,45px)/1 'Arial Black',Arial,sans-serif;
+    letter-spacing: -.075em;
+}
+.logo {
+    transform: skew(-17deg);
+    background: repeating-linear-gradient(to right, #ed5024 0 23%, transparent 23% 38.5%);
+    width: 1.25em;
+    height: .87em;
+    font-size: clamp(25px,3vw,40px);
+    margin-left: 5px;
+}
+.grille {
+    width: 19%; height: 34px;
+    background: repeating-linear-gradient(90deg,#a19e94 0 1px,#3c3c38 1px 4px,#fff9 4px 6px,transparent 6px 10px);
+    transform: skew(-16deg);
+}
+.key {
+    border: 1px solid #b2afa5;
+    background: linear-gradient(#fffdf6,#e9e6dc);
+    border-radius: 9px;
+    box-shadow: 0 2px #aaa69c, 0 3px 4px #0002;
+    min-height: 40px;
+    padding: 0 15px;
+    font-size: 14px;
+}
+.key:active:enabled { transform: translateY(2px); box-shadow: none }
+#export {
+    color: #fbf9ee;
+    background: linear-gradient(#3c3d3e,#292b2c);
+    border-color: #191a1b;
+    box-shadow: 0 2px #141415,0 4px 7px #0002;
+}
+.controls { margin: 30px 0 25px; gap: 18px }
+#play {
+    background: linear-gradient(#ff7743,#ff5b24);
+    border: 1px solid #ce481c;
+    box-shadow: inset 0 2px #ffab81, 0 4px #b03b16,0 6px 6px #0002;
+    width: 15%; min-width: 100px; height: 76px;
+    border-radius: 12px;
+    font-size: 21px;
+    letter-spacing: -.04em;
+    color: #251e19;
+}
+#play svg { fill: currentColor; stroke-width: 1 }
+#play:active, #play[aria-pressed=true] {
+    transform: translateY(3px);
+    box-shadow: inset 0 2px 4px #0002,0 1px #b03b16;
+}
+.lcd {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--mono);
+    height: 82px;
+    border-radius: 12px;
+    border: 3px solid #494b47;
+    background: linear-gradient(165deg,#262b29,#191b1b);
+    box-shadow: inset 0 4px 7px #0008,0 1px 2px #fff;
+    color: var(--display);
+    padding: 0 clamp(12px,2.1vw,32px);
+    gap: clamp(12px,2.1vw,32px);
+}
+.tempo { gap: 7px }
+.tempo button { border: 1px solid #776045; border-radius: 6px; width: 30px; height: 36px; font-size: 22px }
+.tempo input {
+    width: 3.1ch; text-align: center; padding: 0;
+    background: transparent; border: 0; font-weight: bold;
+    font-size: 32px; appearance: textfield;
+    font-variant-numeric: tabular-nums;
+}
+.tempo input::-webkit-inner-spin-button, .tempo input::-webkit-outer-spin-button { appearance: none }
+.tempo span, .preset span { font-size: 12px; letter-spacing: .1em }
+.preset {
+    display: grid; gap: 3px;
+    border-left: 1px solid #ffffff29;
+    padding-left: clamp(12px,2.1vw,32px);
+}
+.preset select {
+    min-width: 154px; padding: 0;
+    background-color: #0000; border: 0; margin-left: -4px;
+    font-size: 19px; font-weight: bold;
+}
+.preset option { background: #212322 }
+#meter { flex: 1; display: flex; gap: 2%; height: 42px; align-items: end }
+#meter i {
+    flex: 1; height: 100%;
+    background: repeating-linear-gradient(to top,#ffc76d24 0 4px,transparent 4px 6px);
+    display: flex; align-items: end;
+}
+#meter i::before {
+    content: ''; width: 100%; height: var(--level);
+    background: repeating-linear-gradient(to top,#ffb455 0 4px,transparent 4px 6px);
+}
+#meter i.now::before { background-color: #ffebac; height: 100%; box-shadow: 0 0 9px #ff9a3f66 }
+.sequence {
+    display: grid;
+    grid-template-columns: var(--label) repeat(var(--steps),minmax(0,1fr));
+    align-items: center;
+    gap: var(--gap);
+    margin-bottom: calc(var(--gap) + 3px);
+}
+#ruler { margin-bottom: 8px }
+#ruler span {
+    line-height: 21px; text-align: center;
+    font: bold 13px/21px var(--mono);
+    color: #736f68;
+    border-radius: 4px;
+}
+#ruler .downbeat { color: #1f2120 }
+#ruler span.now { background: #242626; color: #ffbb5d }
+.channel {
+    margin-right: 8px;
+    padding-left: 10px;
+    border-left: 6px solid var(--tone);
+    height: 73%;
+    min-height: 29px;
+}
+.channel button { min-height: 32px; font-size: 15px }
+.channel .mute { width: 30px; color: #696960 }
+.channel .mute[aria-pressed=true] { color: #ba391b }
+.pad {
+    position: relative;
+    aspect-ratio: 1.13; width: 100%;
+    background: linear-gradient(160deg,#494b4c,#343638);
+    border: 1px solid #262829; border-radius: 16%;
+    box-shadow: inset 0 1px 1px #ffffff36, 0 2px #171819, 0 3px 3px #0004;
+    touch-action: none;
+    user-select: none;
+}
+.pad.group { background: linear-gradient(160deg,#5b5d5d,#454749) }
+.pad.on {
+    border-color: #0003;
+    background: linear-gradient(160deg,#fff2,transparent 70%),var(--tone);
+    box-shadow: inset 0 1px 1px #ffffff75,0 2px color-mix(in srgb,var(--tone) 65%,black),0 3px 3px #0004;
+}
+.pad.loud::after, .accent-mark {
+    display: block; content: ''; width: 30%; height: 3px;
+    transform: skew(-18deg); background: #171717b8;
+}
+.pad.loud::after { box-shadow: 0 -5px #171717b8 }
+.pad:active { transform: translateY(2px) }
+.pad.now { outline: 2px solid #fff; outline-offset: -4px }
+.is-muted .pad { opacity: .48 }
+.pad:focus-visible { outline: 3px solid #1267d3; outline-offset: 1px }
+@media (hover: hover) {
+    button:hover:enabled { filter: brightness(1.1) }
+    .pad:hover { filter: brightness(1.2) }
+}
+footer { margin-top: 26px; border-top: 1px solid #bfbeb6; padding-top: 20px; gap: 12px }
+.actions, .edit { gap: 10px }
+.accent-mark { width: 13px; box-shadow: 0 -5px currentColor; margin-top: 4px; background: currentColor }
+#accent[aria-pressed=true] { background: #333638; color: white; border-color: #191b1b }
+#status { margin: 0; font-size: 13px; color: #5a5b56; line-height: 1.4 }
+#pages { display: none }
+@media(max-width: 920px) {
+    :root { --label: 108px }
+    .channel { margin-right: 1px; padding-left: 6px; border-width: 4px }
+    .channel button { font-size: 13px }
+    .pad { aspect-ratio: .91 }
+    .grille { width: 16% }
+    .lcd { gap: 14px; padding: 0 14px }
+    .preset { padding-left: 14px }
+    #meter { gap: 2px }
+    .key { padding: 0 11px }
+    #status { max-width: 24ch }
+}
+@media(max-width: 760px) {
+    :root { --steps: 8; --label: 104px; --gap: 6px }
+    body { padding: 20px 10px 32px }
+    main { padding: 22px 18px; border-radius: 19px }
+    .controls { margin: 22px 0 18px; gap: 10px }
+    .grille { display: none }
+    #pages { display: flex; margin-bottom: 9px; gap: 5px }
+    #pages button {
+        flex: 1; font: bold 12px var(--mono); height: 30px; border-radius: 6px;
+        background: #0001; position: relative;
+    }
+    #pages button[aria-pressed=true] { background: #373939; color: white }
+    #pages .now::after { content:''; width:7px; height:7px; border-radius:100%; background:var(--orange) }
+    main[data-page="0"] .second, main[data-page="1"] .first { display: none }
+    .pad { aspect-ratio: 1; max-height: 54px }
+    #status { order: 3; text-align: center; flex-basis: 100%; max-width: none }
+    footer { flex-wrap: wrap; padding-top: 14px; margin-top: 18px; gap: 14px 4px }
+    .key { min-height: 37px; font-size: 13px }
+    .tempo input { font-size: 26px }
+    .preset select { font-size: 17px; min-width: 135px }
+}
+@media(max-width: 610px) {
+    :root { --gap: 4px; --label: 92px }
+    #meter { display: none }
+    .lcd { justify-content: space-around; gap: 7px; padding: 0 8px }
+    #play { min-width: 66px; font-size: 15px; flex-direction: column; gap: 3px }
+    .tempo { display: grid; grid-template-columns: auto auto auto; justify-content: center; gap: 3px }
+    .tempo span { grid-row: 1; grid-column: 1 / -1; text-align:center }
+    .tempo button { width: 26px; height: 30px }
+    .tempo input { font-size: 22px }
+    .preset { padding-left: 8px }
+    .preset select { font-size: 15px; min-width: 121px }
+    .channel { padding-left: 4px }
+    .channel button { font-size: 12px }
+    .channel .mute { width: 26px }
+    .channel svg { width: 17px }
+    .pad { aspect-ratio: auto; height: clamp(33px,9vw,46px); border-radius: 6px }
+    .key { padding: 0 8px; gap: 6px; font-size: 12px }
+    .actions { gap: 6px }
+    #ruler span { font-size: 11px }
+    h1 { font-size: clamp(20px,5.7vw,31px) }
+    .logo { font-size: 5vw }
+    .brand { gap: 7px }
+    #export svg { width: 15px }
+}
+@media(max-width: 405px) {
+    main { padding: 17px 11px }
+    :root { --label: 84px; --gap: 3px }
+    #play { min-width: 48px }
+    .controls { gap: 7px }
+    .lcd { padding: 0 5px; gap: 4px }
+    .tempo { gap: 1px }
+    .tempo button { width: 24px }
+    .preset select { font-size: 13px; min-width: 103px }
+    .preset { padding-left: 5px }
+    .key { padding: 0 6px }
+    .channel button { font-size: 11px }
+    #export svg { display:none }
+    #undo svg, #clear svg { width: 15px }
+}
+@media(max-width: 345px) {
+    .tempo input { font-size: 19px }
+    .preset { min-width: 0 }
+    .preset select { min-width: 0; width: 100% }
+}
+@media(min-width: 921px) and (max-height: 790px) {
+    body { padding-block: 14px 30px }
+    main { padding-block: 26px }
+    .controls { margin-block: 20px 15px }
+    footer { margin-top: 18px; padding-top: 14px }
+}
+</style>
+</head>
+<body>
+<main data-page="0" aria-label="16-step drum machine">
+    <header>
+        <div class="brand"><i class="logo" aria-hidden="true"></i><h1>Pocket Rhythm</h1></div>
+        <div class="grille" aria-hidden="true"></div>
+        <button class="key" id="export" title="Save four bars as a WAV file">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export WAV
+        </button>
+    </header>
+    <div class="controls">
+        <button id="play" aria-pressed="false" aria-keyshortcuts="Space">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3L21 12 5 21Z"/></svg>
+            <span>Play</span>
+        </button>
+        <div class="lcd">
+            <div class="tempo">
+                <button id="slower" aria-label="Decrease tempo">−</button>
+                <input type="number" id="bpm" aria-label="Tempo in beats per minute" min="50" max="200" step="1">
+                <span>BPM</span>
+                <button id="faster" aria-label="Increase tempo">+</button>
+            </div>
+            <label class="preset">
+                <span>PATTERN</span>
+                <select id="preset" aria-label="Pattern"></select>
+            </label>
+            <div id="meter" aria-hidden="true"></div>
+        </div>
+    </div>
+    <div id="pages" aria-label="Visible steps">
+        <button aria-pressed="true">Steps 1–8</button>
+        <button aria-pressed="false">Steps 9–16</button>
+    </div>
+    <div id="ruler" class="sequence" aria-hidden="true"><div></div></div>
+    <div id="tracks"></div>
+    <footer>
+        <div class="edit">
+            <button class="key" id="accent" aria-pressed="false" title="Paint louder hits">
+                <i class="accent-mark" aria-hidden="true"></i>Accent
+            </button>
+        </div>
+        <p id="status" role="status">Tap a pad to edit. Tap a drum name to hear it.</p>
+        <div class="actions">
+            <button class="key" id="undo" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11q7 0 7 6v3"/></svg>Undo
+            </button>
+            <button class="key" id="clear">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7"/></svg>Clear
+            </button>
+        </div>
+    </footer>
+</main>
+<script>
+class BeatAudio {
+    static rate = 44100;
+
+    constructor() {
+        this.samples = BeatAudio.makeKit();
+        this.active = new Set();
+    }
+
+    static makeKit() {
+        const rate = BeatAudio.rate;
+        const kit = [0.78, 0.34, 0.41, 0.09, 0.55, 0.63].map(
+            seconds => new Float32Array(Math.round(rate * seconds))
+        );
+        const [kick, snare, clap, closed, open, tom] = kit;
+        const sine = cycles => Math.sin(2 * Math.PI * cycles);
+        // A repeatable source of noise keeps live playback and exports in sync.
+        let seed = 4267;
+        function noise() {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            return seed / 2147483648 - 1;
+        }
+
+        let snareLow = 0, clapLow = 0, clapHigh = 0, hatLow = 0;
+        for (let i = 0; i < kick.length; i++) {
+            const t = i / rate;
+            const attack = Math.min(1, t * 2500);
+            const pitchDrop = 1 - Math.exp(-70 * t);
+            const bass = sine(50 * t + 1.5 * pitchDrop + 0.65 * (1 - Math.exp(-17 * t)));
+            kick[i] = attack * (0.78 * Math.tanh(1.6 * bass) * Math.exp(-7.7 * t)
+                + 0.22 * noise() * Math.exp(-450 * t));
+
+            if (i < snare.length) {
+                const white = noise();
+                snareLow += 0.24 * (white - snareLow);
+                const body = sine(184 * t + 0.55 * pitchDrop) + 0.4 * sine(327 * t);
+                snare[i] = attack * (0.38 * body * Math.exp(-31 * t)
+                    + 0.64 * (white - snareLow) * Math.exp(-17 * t));
+            }
+            if (i < clap.length) {
+                // Three short bursts followed by a longer, band-limited tail.
+                const white = noise();
+                clapHigh += 0.48 * (white - clapHigh);
+                clapLow += 0.12 * (white - clapLow);
+                const burst = t < 0.033 ? Math.exp(-240 * (t % 0.011)) : 0.6 * Math.exp(-15 * (t - 0.033));
+                clap[i] = attack * 1.35 * (clapHigh - clapLow) * burst;
+            }
+            if (i < open.length) {
+                const metallic = noise() + 0.26 * (sine(6487 * t) + sine(8213 * t) + sine(11903 * t));
+                hatLow += 0.72 * (metallic - hatLow);
+                const bright = attack * (metallic - hatLow);
+                if (i < closed.length) closed[i] = 0.88 * bright * Math.exp(-67 * t);
+                open[i] = 0.64 * bright * Math.exp(-10 * t);
+            }
+            if (i < tom.length) {
+                const tone = sine(111 * t + 0.95 * (1 - Math.exp(-48 * t)));
+                tom[i] = attack * (0.56 * tone * Math.exp(-10 * t) + 0.16 * sine(171 * t) * Math.exp(-24 * t));
+            }
+        }
+        return kit;
+    }
+
+    // Leave mixing headroom for simultaneous hits before driving the soft limiter.
+    static gain(strength) {
+        return (strength === 2 ? 1.34 : strength) / 4;
+    }
+
+    static limit(value) {
+        return 0.94 * Math.tanh(3.4 * Math.max(-1, Math.min(1, value)));
+    }
+
+    async unlock() {
+        if (!this.context || this.context.state === 'closed') {
+            const context = this.context = new AudioContext();
+            this.output = context.createWaveShaper();
+            this.output.curve = Float32Array.from({length: 4097}, (_, i) => BeatAudio.limit(i / 2048 - 1));
+            this.output.connect(context.destination);
+            this.buffers = this.samples.map(sample => {
+                const buffer = context.createBuffer(1, sample.length, BeatAudio.rate);
+                buffer.copyToChannel(sample, 0);
+                return buffer;
+            });
+        }
+        if (this.context.state !== 'running') await this.context.resume();
+    }
+
+    get time() {
+        return this.context?.currentTime ?? 0;
+    }
+
+    hit(voiceIndex, when = this.time, strength = 1) {
+        if (!this.context || !strength) return;
+        const source = this.context.createBufferSource();
+        source.buffer = this.buffers[voiceIndex];
+        const volume = this.context.createGain();
+        volume.gain.value = BeatAudio.gain(strength);
+        source.connect(volume).connect(this.output);
+        const voice = {source, volume};
+        this.active.add(voice);
+        source.onended = () => this.active.delete(voice);
+        source.start(when);
+    }
+
+    stop() {
+        const now = this.time;
+        for (const {source, volume} of this.active) {
+            volume.gain.setValueAtTime(volume.gain.value, now);
+            volume.gain.linearRampToValueAtTime(0, now + 0.006);
+            source.stop(now + 0.006);
+        }
+        this.active.clear();
+    }
+
+    async render(pattern, bpm, bars = 4) {
+        const framesPerStep = BeatAudio.rate * 15 / bpm;
+        const mix = new Float32Array(Math.round(framesPerStep * 16 * bars));
+        for (let step = 0; step < 16 * bars; step++) {
+            const start = Math.round(step * framesPerStep);
+            this.samples.forEach((sample, voice) => {
+                const strength = pattern[voice][step % 16];
+                if (!strength) return;
+                const gain = BeatAudio.gain(strength);
+                // Wrap the final tails back to the beginning for gapless repeats.
+                for (let i = 0; i < sample.length; i++) {
+                    mix[(start + i) % mix.length] += sample[i] * gain;
+                }
+            });
+        }
+        return BeatAudio.wav(mix);
+    }
+
+    static wav(mix) {
+        const bytes = new ArrayBuffer(44 + mix.length * 2);
+        const view = new DataView(bytes);
+        function label(offset, text) {
+            for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
+        }
+        label(0, 'RIFF');
+        view.setUint32(4, bytes.byteLength - 8, true);
+        label(8, 'WAVEfmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); // PCM
+        view.setUint16(22, 1, true); // mono
+        view.setUint32(24, BeatAudio.rate, true);
+        view.setUint32(28, BeatAudio.rate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        label(36, 'data');
+        view.setUint32(40, mix.length * 2, true);
+        for (let i = 0; i < mix.length; i++) {
+            view.setInt16(44 + i * 2, Math.round(BeatAudio.limit(mix[i]) * 32767), true);
+        }
+        return new Blob([bytes], {type: 'audio/wav'});
+    }
+}
+</script>
+<script>
+'use strict';
+
+const audio = new BeatAudio();
+const drums = [
+    ['Kick', '#ff673d'],
+    ['Snare', '#ffac4a'],
+    ['Clap', '#f7d75c'],
+    ['Hi-hat', '#68c8aa'],
+    ['Open hat', '#75b9e8'],
+    ['Tom', '#b79aef']
+];
+
+// Each group of four sixteenths is one beat. 2 marks a louder hit.
+const presets = [
+    { name: 'Night Bus', bpm: 104, rows: [
+        '2000 0010 2000 0100',
+        '0000 2000 0000 2000',
+        '0000 1000 0001 0000',
+        '2010 1011 2010 1010',
+        '0000 0010 0000 0010',
+        '0000 0000 0100 0001'
+    ]},
+    { name: 'Boardwalk', bpm: 122, rows: [
+        '2000 1000 2000 1000',
+        '0000 1000 0000 1001',
+        '0000 2000 0000 2000',
+        '1001 1001 1011 1001',
+        '0020 0010 0020 0010',
+        '0000 0000 0000 0110'
+    ]},
+    { name: 'Half Time', bpm: 148, rows: [
+        '2000 0010 0001 0010',
+        '0000 0000 2000 0000',
+        '0000 0000 1000 0001',
+        '2010 1011 2010 1111',
+        '0000 1000 0000 1000',
+        '0001 0000 0000 0100'
+    ]},
+    { name: 'Side Alley', bpm: 88, rows: [
+        '2001 0000 0120 0010',
+        '0000 2000 0000 2000',
+        '0000 0000 0000 1000',
+        '1010 1010 1011 1010',
+        '0010 0000 0000 0001',
+        '0000 0010 0000 0100'
+    ]},
+    { name: 'Blank', bpm: 110, rows: Array(6).fill('0000 0000 0000 0000') }
+];
+
+function freshPattern(preset) {
+    return {
+        bpm: preset.bpm,
+        muted: drums.map(() => false),
+        rows: preset.rows.map(row => Array.from(row.replaceAll(' ', ''), Number))
+    };
+}
+
+const key = 'pocket-rhythm-v1';
+const histories = presets.map(() => []);
+let patterns = presets.map(freshPattern);
+let current = 0;
+let accent = false;
+let localSave = true;
+
+function validPattern(p) {
+    return Number.isInteger(p?.bpm) && p.bpm >= 50 && p.bpm <= 200 &&
+        Array.isArray(p.muted) && p.muted.length === drums.length &&
+        p.muted.every(value => typeof value === 'boolean') &&
+        Array.isArray(p.rows) && p.rows.length === drums.length &&
+        p.rows.every(row => Array.isArray(row) && row.length === 16 &&
+            row.every(value => [0, 1, 2].includes(value)));
+}
+
+try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(saved?.patterns) && saved.patterns.length === presets.length &&
+        saved.patterns.every(validPattern)) {
+        patterns = saved.patterns;
+        if (Number.isInteger(saved.current) && presets[saved.current]) current = saved.current;
+    }
+} catch {
+    localSave = false;
+}
+
+const find = selector => document.querySelector(selector);
+const play = find('#play');
+const picker = find('#preset');
+const tempo = find('#bpm');
+const undo = find('#undo');
+const exporter = find('#export');
+const pages = Array.from(find('#pages').children);
+const labels = [];
+const bars = [];
+const pads = [];
+const mutes = [];
+let noticeTimer;
+
+function hint() {
+    if (!localSave) return 'Storage unavailable. Edits last for this session.';
+    if (accent) return 'Tap to add a louder hit. Tap it again to erase.';
+    return 'Tap a pad to edit. Tap a drum name to hear it.';
+}
+
+function announce(message) {
+    clearTimeout(noticeTimer);
+    find('#status').textContent = message || hint();
+    if (message) noticeTimer = setTimeout(() => announce(), 3300);
+}
+
+function save() {
+    try {
+        localStorage.setItem(key, JSON.stringify({current, patterns}));
+        localSave = true;
+    } catch {
+        localSave = false;
+        announce();
+    }
+}
+
+function remember() {
+    const history = histories[current];
+    if (history.length >= 80) history.shift();
+    history.push(JSON.stringify(patterns[current]));
+}
+
+function edit(change) {
+    remember();
+    change(patterns[current]);
+    draw();
+    save();
+}
+
+function draw() {
+    const pattern = patterns[current];
+    tempo.value = pattern.bpm;
+    find('#slower').disabled = pattern.bpm === 50;
+    find('#faster').disabled = pattern.bpm === 200;
+    undo.disabled = !histories[current].length;
+    find('#clear').disabled = !pattern.rows.some(row => row.some(Boolean));
+    let audible = false;
+    const weight = Array(16).fill(0);
+    pattern.rows.forEach((row, voice) => {
+        const muted = pattern.muted[voice];
+        const mute = mutes[voice];
+        mute.setAttribute('aria-pressed', muted);
+        mute.querySelector('.waves').setAttribute('d', muted ? 'M16 9l6 6m0-6-6 6' :
+            'M16 8q3 4 0 8m3-11q6 7 0 14');
+        mute.title = (muted ? 'Unmute ' : 'Mute ') + drums[voice][0];
+        mute.closest('.sequence').classList.toggle('is-muted', muted);
+        row.forEach((value, step) => {
+            const pad = pads[voice][step];
+            pad.classList.toggle('on', value > 0);
+            pad.classList.toggle('loud', value === 2);
+            pad.setAttribute('aria-pressed', value > 0);
+            pad.setAttribute('aria-label', drums[voice][0] + ', step ' + (step + 1) +
+                (value === 2 ? ', accented' : ''));
+            if (value && !muted) {
+                audible = true;
+                weight[step] += value;
+            }
+        });
+    });
+    exporter.disabled = !audible;
+    bars.forEach((bar, step) => {
+        bar.style.setProperty('--level', Math.min(7, weight[step]) * 6 + 'px');
+    });
+}
+
+// Schedule against the audio clock so drawing and button input cannot shift hits.
+let playing = false;
+let nextStep = 0;
+let nextTime = 0;
+let visibleStep = -1;
+let scheduler;
+let animation;
+let pending = [];
+
+function highlight(step) {
+    for (const index of [visibleStep, step]) {
+        if (index < 0) continue;
+        labels[index].classList.toggle('now', index === step);
+        bars[index].classList.toggle('now', index === step);
+        pads.forEach(row => row[index].classList.toggle('now', index === step));
+    }
+    pages.forEach((button, i) => button.classList.toggle('now', Math.floor(step / 8) === i));
+    visibleStep = step;
+}
+
+function showTime() {
+    const now = audio.time;
+    let lastStep = visibleStep;
+    while (pending.length && pending[0].time <= now) lastStep = pending.shift().step;
+    if (lastStep !== visibleStep) highlight(lastStep);
+    animation = requestAnimationFrame(showTime);
+}
+
+function schedule() {
+    const pattern = patterns[current];
+    const now = audio.time;
+    const interval = 15 / pattern.bpm;
+    // Skip missed steps after a suspended tab instead of playing a burst of notes.
+    if (nextTime < now - 0.02) {
+        const missed = Math.ceil((now - nextTime) / interval);
+        nextStep = (nextStep + missed) % 16;
+        nextTime += missed * interval;
+    }
+    while (nextTime < now + 0.075) {
+        pattern.rows.forEach((row, voice) => {
+            if (!pattern.muted[voice] && row[nextStep]) audio.hit(voice, nextTime, row[nextStep]);
+        });
+        pending.push({step: nextStep, time: nextTime});
+        nextStep = (nextStep + 1) % 16;
+        nextTime += interval;
+    }
+}
+
+function transport(running) {
+    playing = running;
+    clearInterval(scheduler);
+    cancelAnimationFrame(animation);
+    audio.stop();
+    pending = [];
+    highlight(-1);
+    play.setAttribute('aria-pressed', running);
+    play.querySelector('span').textContent = running ? 'Stop' : 'Play';
+    play.querySelector('path').setAttribute('d', running ? 'M4 4H20V20H4Z' : 'M5 3L21 12 5 21Z');
+    if (running) {
+        nextStep = 0;
+        nextTime = audio.time + 0.025;
+        schedule();
+        scheduler = setInterval(schedule, 20);
+        showTime();
+    }
+}
+
+async function togglePlayback() {
+    if (playing) {
+        transport(false);
+        return;
+    }
+    try {
+        play.disabled = true;
+        await audio.unlock();
+        transport(true);
+    } catch {
+        transport(false);
+        announce('Playback unavailable. Try enabling audio in your browser.');
+    } finally {
+        play.disabled = false;
+    }
+}
+
+async function preview(voice, strength) {
+    try {
+        await audio.unlock();
+        audio.hit(voice, audio.time, strength);
+    } catch {
+        announce('Could not play this sound. Check browser audio settings.');
+    }
+}
+
+function tap(voice, step, shift) {
+    const value = patterns[current].rows[voice][step];
+    const next = (accent !== shift) ? (value === 2 ? 0 : 2) : (value ? 0 : 1);
+    edit(pattern => { pattern.rows[voice][step] = next; });
+    if (!playing && next && !patterns[current].muted[voice]) preview(voice, next);
+}
+
+for (let i = 0; i < 16; i++) {
+    const label = document.createElement('span');
+    label.className = i < 8 ? 'first' : 'second';
+    label.textContent = String(i + 1).padStart(2, '0');
+    if (i % 4 === 0) label.classList.add('downbeat');
+    find('#ruler').append(label);
+    labels.push(label);
+    const bar = document.createElement('i');
+    find('#meter').append(bar);
+    bars.push(bar);
+}
+
+drums.forEach(([name, tone], voice) => {
+    const row = document.createElement('div');
+    row.className = 'sequence';
+    row.style.setProperty('--tone', tone);
+    const channel = document.createElement('div');
+    channel.className = 'channel';
+    const sound = document.createElement('button');
+    sound.textContent = name;
+    sound.title = 'Preview ' + name;
+    sound.onclick = () => preview(voice, accent ? 2 : 1);
+    const mute = document.createElement('button');
+    mute.className = 'mute';
+    mute.setAttribute('aria-label', 'Mute ' + name);
+    mute.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path class="waves"/></svg>';
+    mute.onclick = () => edit(pattern => { pattern.muted[voice] = !pattern.muted[voice]; });
+    mutes.push(mute);
+    channel.append(sound, mute);
+    row.append(channel);
+    const buttons = [];
+    for (let step = 0; step < 16; step++) {
+        const pad = document.createElement('button');
+        pad.className = 'pad ' + (step < 8 ? 'first' : 'second');
+        if (Math.floor(step / 4) % 2 === 0) pad.classList.add('group');
+        pad.onclick = event => tap(voice, step, event.shiftKey);
+        row.append(pad);
+        buttons.push(pad);
+    }
+    pads.push(buttons);
+    find('#tracks').append(row);
+});
+
+pages.forEach((button, i) => {
+    button.onclick = () => {
+        find('main').dataset.page = i;
+        for (const page of pages) page.setAttribute('aria-pressed', page === button);
+    };
+});
+
+presets.forEach((preset, index) => picker.add(new Option(preset.name, index)));
+picker.add(new Option('Reset pattern', 'reset'));
+picker.value = current;
+picker.onchange = () => {
+    if (picker.value === 'reset') {
+        remember();
+        patterns[current] = freshPattern(presets[current]);
+        picker.value = current;
+        announce('Original pattern restored. Undo brings your edits back.');
+    } else {
+        current = Number(picker.value);
+        announce();
+    }
+    draw();
+    save();
+    if (playing) transport(true);
+};
+
+function setTempo(value) {
+    const bpm = Math.max(50, Math.min(200, Math.round(value)));
+    if (Number.isFinite(bpm) && bpm !== patterns[current].bpm) edit(pattern => { pattern.bpm = bpm; });
+    tempo.value = patterns[current].bpm;
+}
+tempo.onchange = () => setTempo(tempo.valueAsNumber);
+tempo.onkeydown = event => { if (event.key === 'Enter') tempo.blur(); };
+find('#slower').onclick = () => setTempo(patterns[current].bpm - 1);
+find('#faster').onclick = () => setTempo(patterns[current].bpm + 1);
+play.onclick = togglePlayback;
+
+find('#accent').onclick = () => {
+    accent = !accent;
+    find('#accent').setAttribute('aria-pressed', accent);
+    announce();
+};
+find('#clear').onclick = () => {
+    if (playing) transport(false);
+    edit(pattern => {
+        pattern.rows.forEach(row => row.fill(0));
+        pattern.muted.fill(false);
+    });
+    announce('Pattern cleared. Undo brings it back.');
+};
+undo.onclick = () => {
+    const previous = histories[current].pop();
+    if (!previous) return;
+    patterns[current] = JSON.parse(previous);
+    draw();
+    save();
+    announce();
+};
+
+document.addEventListener('keydown', event => {
+    if (event.target.matches('input,select') || event.altKey) return;
+    if (event.code === 'Space' && !event.target.closest('button')) {
+        event.preventDefault();
+        if (!event.repeat) play.click();
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey) {
+        event.preventDefault();
+        undo.click();
+    }
+});
+window.addEventListener('pagehide', () => transport(false));
+
+exporter.onclick = async () => {
+    const {rows, bpm, muted} = patterns[current];
+    const audible = rows.map((row, i) => muted[i] ? Array(16).fill(0) : row.slice());
+    const name = presets[current].name.toLowerCase().replaceAll(' ', '-');
+    try {
+        const wav = await audio.render(audible, bpm);
+        const link = document.createElement('a');
+        link.download = 'pocket-rhythm-' + name + '-' + bpm + 'bpm.wav';
+        link.href = URL.createObjectURL(wav);
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        announce('Four-bar WAV ready at ' + bpm + ' BPM.');
+    } catch {
+        announce('Export failed. Try again in another browser.');
+    }
+};
+
+draw();
+announce();
+</script>
+</body>
+</html>
