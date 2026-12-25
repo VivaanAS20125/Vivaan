@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Compress JPG, PNG and WebP images to a file size limit in your browser. Save one image or download a ZIP. Works offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>FitDrop · Compress images to a size limit</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <nav aria-label="FitDrop">
+        <div class="brand">
+            <div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l6.6 6.6m0-5.4v5.4H4.2M21 21l-6.6-6.6m0 5.4v-5.4h5.4"/><path d="M15 3h6v6M3 15v6h6" opacity=".68"/></svg></div>
+            FitDrop
+        </div>
+        <div class="inline">
+            <span class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Images stay on your device</span>
+            <button id="help" aria-label="How it works"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.4q-.9.35-.9 1.6m0 3h.01"/></svg><span>How it works</span></button>
+        </div>
+    </nav>
+</header>
+<main>
+    <h1>Compress images</h1>
+    <p class="sub">Set a size limit per image. FitDrop automatically adjusts quality and dimensions to fit.</p>
+    <div class="workspace">
+        <section id="inbox" aria-label="Images">
+            <input id="input" type="file" hidden multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+            <div id="drop">
+                <div class="photo-art" aria-hidden="true">
+                    <figure><img alt="" draggable="false"></figure>
+                    <figure><img alt="" draggable="false"></figure>
+                    <figure><img alt="" id="alps" draggable="false" src="sample.webp"></figure>
+                </div>
+                <h2>Drop images here</h2>
+                <p>JPG, PNG or WebP · Up to 30 at a time</p>
+                <button id="pick" class="primary">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>Choose images
+                </button>
+                <button id="sample">Try a sample photo</button>
+            </div>
+            <div id="batch" class="panel" hidden>
+                <div class="split">
+                    <h2 id="heading">Images</h2>
+                    <button id="add" class="secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add more</button>
+                </div>
+                <ul id="files"></ul>
+                <div class="summary">
+                    <div>
+                        <p id="status" role="status"></p>
+                        <button id="clear">Clear all</button>
+                    </div>
+                    <button id="download" class="primary" disabled>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+                        <span id="downloadText">Download</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+        <section class="panel" id="settings" aria-label="Output settings">
+            <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6m5 0h7M3 17h10m5 0h3"/><circle cx="11.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Output settings</h2>
+            <div class="group">
+                <label class="label" for="limit">Maximum file size</label>
+                <div class="target">
+                    <input id="limit" type="number" inputmode="decimal" min="0.005" step="any" value="500" required>
+                    <select id="units" aria-label="Size unit"><option>KB</option><option>MB</option></select>
+                </div>
+                <div class="options" id="presets" role="group" aria-label="Size presets">
+                    <button data-kb="100">100 KB</button><button data-kb="200">200 KB</button>
+                    <button data-kb="500">500 KB</button><button data-kb="1000">1 MB</button>
+                </div>
+            </div>
+            <div class="group">
+                <div class="label" id="formatLabel">Output format</div>
+                <div class="options" id="formats" role="group" aria-labelledby="formatLabel">
+                    <button data-type="image/jpeg" aria-pressed="true">JPG</button>
+                    <button data-type="image/webp" aria-pressed="false">WebP</button>
+                </div>
+                <p id="matte" class="small">Transparent areas turn white in JPG.</p>
+            </div>
+            <div class="group">
+                <label class="label" for="edge">Longest side</label>
+                <select class="control" id="edge">
+                    <option value="0">Auto · keep aspect ratio</option>
+                    <option value="2048">2,048 px</option><option value="1920">1,920 px</option>
+                    <option value="1280">1,280 px</option><option value="1024">1,024 px</option>
+                    <option value="800">800 px</option><option value="custom">Custom</option>
+                </select>
+                <input class="control" id="pixels" type="number" min="16" max="8192" value="640" step="1" aria-label="Custom longest side in pixels" hidden>
+            </div>
+            <p id="problem" role="alert"></p>
+        </section>
+    </div>
+    <p id="notice" role="alert"></p>
+    <div class="hint">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="13" height="16" rx="2"/><rect x="9" y="3" width="7" height="4" rx="1" fill="#f7f9f6"/><path d="M10 12h5m-5 4h3"/></svg>
+        <span id="hintText">You can also paste an image from your clipboard.</span>
+    </div>
+</main>
+<div id="overlay" hidden>Drop to add images</div>
+<dialog id="guide" aria-labelledby="helpTitle">
+    <div class="split">
+        <h2 id="helpTitle">How FitDrop works</h2>
+        <button class="icon close" aria-label="Close help"></button>
+    </div>
+    <h3>Choose your upload limit</h3>
+    <p>Enter 5 KB to 25 MB per file. FitDrop counts 1 KB as 1,000 bytes and 1 MB as 1,000,000 bytes. Changing a setting reprocesses the originals.</p>
+    <h3>Check the result</h3>
+    <p>Click a thumbnail to compare both versions. FitDrop lowers quality first, then scales down if needed. An image that already fits the selected format, size and dimensions keeps its original bytes and metadata.</p>
+    <h3>Choose a format</h3>
+    <p>JPG works well for photos. WebP supports transparency. Re-encoding removes source metadata and creates a still image from animated files. Changing formats can increase the file size.</p>
+    <h3>Save your images</h3>
+    <p>Download one file or save a batch as a ZIP. Everything runs in this tab. Your images stay on your device and the list clears when you reload.</p>
+</dialog>
+<dialog id="compare" aria-labelledby="compareTitle">
+    <div class="split">
+        <h2 id="compareTitle"></h2>
+        <button class="icon close" aria-label="Close comparison"></button>
+    </div>
+    <div id="comparison">
+        <div><strong>Original</strong><p id="before"></p></div>
+        <div><strong id="formatName">Result</strong><p id="after"></p></div>
+    </div>
+    <div id="view" style="--cut:50%">
+        <img id="original" alt="Original image">
+        <img id="result" alt="Processed image">
+        <div id="divider"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5m6-10 5 5-5 5"/></svg></i></div>
+        <input aria-label="Show more of the original" type="range" min="0" max="100" value="50">
+    </div>
+    <div class="buttons"><p class="small">Drag the divider to compare.</p><button class="primary" id="saveOne">Download</button></div>
+</dialog>
+<template id="entry">
+    <li class="file-row">
+        <button class="box" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M3 17l5-4 3 3 5-5 5 5"/></svg></button>
+        <div class="details">
+            <bdi class="filename"></bdi>
+            <div class="file-detail"></div>
+            <div class="file-detail measures"></div>
+        </div>
+        <div class="buttons">
+            <button class="icon get" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
+            <button class="icon remove"></button>
+        </div>
+    </li>
+</template>
+<script src="compress.js"></script>
+<script src="archive.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
